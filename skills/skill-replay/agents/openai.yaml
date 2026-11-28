@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Replay"
+  short_description: "Replay past sessions before and after a skill edit"
+  default_prompt: "Use $skill-replay to check my skill change against sampled past sessions before pushing."
