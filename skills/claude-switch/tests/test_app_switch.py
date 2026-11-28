@@ -263,3 +263,16 @@ def test_wake_report_reads_assistant_turns_after_the_wake(tmp_path, monkeypatch)
     since = mod.time.mktime(mod.time.strptime("2026-11-06T11:00:00", "%Y-%m-%dT%H:%M:%S")) - mod.time.timezone
     assert mod.answered("c1", since) == (True, "helpers checked")
     assert mod.answered("c2", since) == (False, "no transcript")
+
+
+def test_wake_returns_woken_sessions_when_waker_cmd_unset(monkeypatch):
+    mod = _mod(monkeypatch)
+    monkeypatch.setattr(mod, "WAKER_CMD", "")
+    monkeypatch.setattr(mod.time, "sleep", lambda _: None)
+    monkeypatch.setattr(mod, "wake_here", lambda sessions, text, primary: {"local_b": "b"})
+    side = {"sessions": {
+        "local_a": {"title": "a", "archived": False},
+        "local_b": {"title": "b", "archived": False},
+    }}
+    woken = mod.wake(side, "u@x", dry=False, awake={"local_a", "local_b"})
+    assert woken == {"local_a": "a"}

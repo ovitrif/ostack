@@ -124,9 +124,7 @@ def read_scope(folder, scope, app_state):
     for label, candidate in found.items():
         if candidate != main:
             problems.append({"group_copies_disagree": label, "reference": next(iter(found))})
-    if not found:
-        problems.append({"sidebar_structure_missing": True})
-    if len(found) != 3:
+    if found and len(found) != 3:
         problems.append({"sidebar_copies_missing": sorted(set(copies) - set(found))})
     for section in main.get("sections", []):
         if section.get("kind") not in ("manual", "pinned", "routines", "sessions"):
@@ -207,9 +205,12 @@ def pick(all_scopes, arg):
 def profile_for(arg):
     if os.environ.get("CLAUDE_APP_SUPPORT"):
         return APP_SUPPORT
-    registry = json.loads((Path.home() / ".claude-swap-backup/sequence.json").read_text())
-    stock = Path.home() / "Library/Application Support/Claude"
-    stock_id = json.loads((stock / "config.json").read_text()).get("lastKnownAccountUuid")
+    try:
+        registry = json.loads((Path.home() / ".claude-swap-backup/sequence.json").read_text())
+        stock = Path.home() / "Library/Application Support/Claude"
+        stock_id = json.loads((stock / "config.json").read_text()).get("lastKnownAccountUuid")
+    except (OSError, json.JSONDecodeError, KeyError):
+        return APP_SUPPORT
     matches = [(n, a) for n, a in registry["accounts"].items()
                if arg in (n, a.get("alias"), a.get("email"), f"{a.get('uuid')}/{a.get('organizationUuid')}")]
     if not matches:
@@ -385,8 +386,16 @@ def render_tree(state, label="sidebar"):
                 omitted.append(f"{name} (empty)")
                 continue
             order_rows(rows, section, name, flags)
-            if (section.get("sortBy", "recency"), bool(section.get("ascending", False))) != ("created", False):
-                flags.append(f"sort: {section.get('sortBy', 'recency')} {'ascending' if section.get('ascending') else 'descending'}, not Date created descending")
+            from private_config import CONFIG as PRIVATE_CONFIG
+            expected_sort = PRIVATE_CONFIG.get("expected_sort")
+            actual_sort = (section.get("sortBy", "recency"), bool(section.get("ascending", False)))
+            if isinstance(expected_sort, dict) and expected_sort.get("by"):
+                want_sort = (expected_sort["by"], bool(expected_sort.get("ascending", False)))
+                if actual_sort != want_sort:
+                    want_label = expected_sort.get("label") or f"{want_sort[0]} {'ascending' if want_sort[1] else 'descending'}"
+                    flags.append(f"sort: {actual_sort[0]} {'ascending' if actual_sort[1] else 'descending'}, not {want_label}")
+            elif section.get("sortBy"):
+                flags.append(f"sort: {actual_sort[0]} {'ascending' if actual_sort[1] else 'descending'}")
             lines.append(f"{name} ({len(rows)})" + (f" [{', '.join(flags)}]" if flags else ""))
             for sid, row in rows:
                 emit_row(sid, row, section=section, name=name)

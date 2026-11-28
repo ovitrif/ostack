@@ -94,8 +94,16 @@ def test_tree_uses_section_order_recency_and_distinct_ids():
                      "local_b": {"title": "same", "group": "Second", "archived": False, "lastActivityAt": "2026-01-02"}},
         "routines": [], "problems": []}}
     text = mod.render_tree(state)
-    assert text.index("Second (2) [collapsed, sort: recency descending, not Date created descending]") < text.index("First (hidden)")
+    assert text.index("Second (2) [collapsed, sort: recency descending]") < text.index("First (hidden)")
     assert text.index("local_b") < text.index("local_a")
+
+
+def test_fresh_account_without_custom_groups_is_not_flagged_missing(app):
+    root, folder, mod = app
+    (root / "claude_desktop_config.json").write_text(json.dumps({"preferences": {"epitaxyPrefs": {}}}))
+    record(folder, "local_a", title="fresh", isArchived=False)
+    scope = mod.read_all("aaaa")[SCOPE]
+    assert not any("sidebar_structure_missing" in p or "sidebar_copies_missing" in p for p in scope["problems"])
 
 
 def test_tree_lists_rows_and_helpers_newest_created_first():
@@ -110,7 +118,7 @@ def test_tree_lists_rows_and_helpers_newest_created_first():
                      "local_kid_new": row("2026-01-03", "2026-01-04", parent="local_old")},
         "routines": [], "problems": []}}
     text = mod.render_tree(state)
-    assert "Work (2)\n" in text
+    assert "Work (2) [sort: created descending]\n" in text
     assert text.index("local_new") < text.index("local_old") < text.index("local_kid_new") < text.index("local_kid_old")
 
 

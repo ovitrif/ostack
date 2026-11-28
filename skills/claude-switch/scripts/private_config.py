@@ -11,14 +11,19 @@ def load_config():
     path = root / "ostack/claude-switch/config.yaml"
     if not path.exists():
         return {}
-    value = yaml.safe_load(path.read_text())
-    if not isinstance(value, dict):
+    raw = yaml.safe_load(path.read_text())
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected a settings mapping")
+    value = raw
     for key in ("wake_text", "waker_cmd", "bundle_prefix"):
         if key in value and not isinstance(value[key], str):
             raise ValueError(f"{path}: {key} must be text")
     if not isinstance(value.get("forced_prefs", {}), dict):
         raise ValueError(f"{path}: forced_prefs must be a mapping")
+    if "expected_sort" in value and not isinstance(value["expected_sort"], dict):
+        raise ValueError(f"{path}: expected_sort must be a mapping")
     return value
 
 

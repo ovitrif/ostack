@@ -19,7 +19,7 @@ After (41 words):
 ```markdown
 Checkout test flakes because parallel runs share one test user and empty each other's carts.
 
-- Fixed: `make_user()` now creates a fresh user per run.
+- Fixed: the fixture now creates a fresh user per run.
 - Passed 50 runs in a row locally.
 - CI not run yet.
 
@@ -77,9 +77,9 @@ After:
 - Blocked on the web twin:
   - acme/web#88
 - Design review, Figma:
-  - [Cart](https://example.com/cart)
-  - [Checkout](https://example.com/checkout)
-  - [Receipt](https://example.com/receipt)
+  - Cart
+  - Checkout
+  - Receipt
 ```
 
 ## Hype

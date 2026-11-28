@@ -249,21 +249,26 @@ def carry_layout(src, dst, dry):
     keys = []
     import plyvel
     import tempfile
-    copy = Path(tempfile.mkdtemp(prefix="claude-ls-")) / "leveldb"  # a dry run reads while the app runs
-    shutil.copytree(src / "Local Storage/leveldb", copy, ignore=shutil.ignore_patterns("LOCK"))
-    sdb = plyvel.DB(str(copy))
-    rows = [(k, v) for k, v in sdb.iterator(prefix=LS_PREFIX)
-            if k[len(LS_PREFIX):].decode("utf-8", "replace").startswith(LAYOUT_KEYS)]
-    sdb.close()
-    shutil.rmtree(copy.parent)
+    copy_root = Path(tempfile.mkdtemp(prefix="claude-ls-"))
+    copy = copy_root / "leveldb"  # a dry run reads while the app runs
+    try:
+        shutil.copytree(src / "Local Storage/leveldb", copy, ignore=shutil.ignore_patterns("LOCK"))
+        sdb = plyvel.DB(str(copy))
+        try:
+            rows = [(k, v) for k, v in sdb.iterator(prefix=LS_PREFIX)
+                    if k[len(LS_PREFIX):].decode("utf-8", "replace").startswith(LAYOUT_KEYS)]
+        finally:
+            sdb.close()
+    finally:
+        shutil.rmtree(copy_root, ignore_errors=True)
     keys += [k[len(LS_PREFIX):].decode("utf-8", "replace") for k, _ in rows]
     keys += [f for f in LAYOUT_FILES if (src / f).exists()]
     pane = (((record(src / "claude_desktop_config.json") or {}).get("preferences") or {})
             .get("epitaxyPrefs") or {}).get(LAYOUT_KEYS[0])
     if dry:
         return keys
-    backup = STATE_DIR / f"layout-{time.strftime('%Y%m%d-%H%M%S')}"
-    backup.mkdir(parents=True)
+    backup = STATE_DIR / f"layout-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns()}"
+    backup.mkdir(parents=True, mode=0o700)
     shutil.copytree(dst / "Local Storage", backup / "Local Storage")
     for f in LAYOUT_FILES + ("claude_desktop_config.json",):
         if (dst / f).exists():
@@ -316,8 +321,8 @@ def remote_control_clis():
 
 
 def shell_prefix(pane):
-    """What the pane's start command ran before `claude` (an export such as the
-    Telegram bot token), since the pane's login shell resets it from ~/.zshrc."""
+    """What the pane's start command ran before `claude` (such as an environment variable
+    export), since the pane's login shell resets it from ~/.zshrc."""
     start = subprocess.run(["tmux", "display", "-p", "-t", pane, "#{pane_start_command}"],
                            capture_output=True, text=True).stdout.strip().replace("\\$", "$")  # tmux escapes `$`
     try:
@@ -501,6 +506,8 @@ def archive_offline_remote_rows(dry):
     cua("start_session", {"session": session, "capture_scope": "window"})
     try:
         window = main_window(pids[0])
+        if not window:
+            return
         for _ in range(20):
             els = sorted(cua("get_window_state", {"pid": pids[0], "window_id": window, "session": session,
                                                   "include_screenshot": False}).get("elements", []),
@@ -510,6 +517,8 @@ def archive_offline_remote_rows(dry):
             if row is None:
                 break
             more = next((e for e in els[row:] if e.get("role") == "AXPopUpButton"), None)
+            if not more:
+                break
             cua("click", {"pid": pids[0], "element_token": more["element_token"], "session": session})
             time.sleep(1)
             menu = [e for e in cua("get_window_state", {"pid": pids[0], "window_id": window, "session": session,
@@ -536,10 +545,10 @@ def main(argv):
     if not dry and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "claude-desktop":
         # Quitting the app kills this app session's process group, and this script
         # with it, so run on in tmux.
-        log = STATE_DIR / f"switch-{time.strftime('%Y%m%d-%H%M%S')}.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
+        log = STATE_DIR / f"switch-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns()}.log"
+        log.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         cmd = " ".join(shlex.quote(a) for a in [sys.executable, str(Path(__file__).resolve()), *argv])
-        forwarded = [arg for key in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "CLAUDE_APP_WAKER_CMD", "CLAUDE_APP_WAKE_TEXT")
+        forwarded = [arg for key in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "CLAUDE_APP_SUPPORT", "CLAUDE_APP_WAKER_CMD", "CLAUDE_APP_WAKE_TEXT")
                      if key in os.environ for arg in ("-e", f"{key}={os.environ[key]}")]
         subprocess.run(["tmux", "new-session", "-d", *forwarded, "-s", f"app-switch-{os.getpid()}",
                         f"umask 077; env -u CLAUDE_CODE_ENTRYPOINT OSTACK_SWITCH_LOG={shlex.quote(str(log))} PYTHONUNBUFFERED=1 {cmd} > {shlex.quote(str(log))} 2>&1"], check=True)
@@ -651,8 +660,8 @@ def wake_list(side):
 
 
 def running_sessions():
-    """App sessions with a process: their record's cliSessionId is on a `--resume=` argument.
-    A session the opened app already restored needs no wake, and waking it costs the cap."""
+    """App sessions with a live CLI process: their record's cliSessionId appears on a `--resume=` argument.
+    Used after sending a wake prompt to verify the session's process started."""
     out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True).stdout
     resumed = set(re.findall(r"--resume=([0-9a-f-]+)", out))
     return {f.stem for f in SESSIONS.glob("*/*/local_*.json")
@@ -872,7 +881,7 @@ def wake(side, email, dry, awake=None, primary=None):
     ids = "\n".join(f"- {i} ({t})" for i, t in sessions.items())
     print(f"{len(sessions)} not woken from here; open each and send the wake prompt:\n{ids}")
     if not WAKER_CMD:
-        return
+        return woken
     out = subprocess.run(shlex.split(WAKER_CMD) + [f"Wake these app sessions after the account switch with "
                     f"SendMessage to each id, text: '{text}'. When your own id is listed, do what that text says yourself after the others. The app stops your messages to "
                     f"other app sessions after 10, so wake at most 10 that way and the rest with `{WAKE_ONLY} <id,…>`. "

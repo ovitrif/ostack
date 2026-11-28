@@ -114,17 +114,22 @@ def config_view(profile, ids):
 def ls_read(profile):
     import plyvel
     import tempfile
-    copy_dir = Path(tempfile.mkdtemp(prefix="claude-ls-")) / "leveldb"
-    shutil.copytree(profile / "Local Storage/leveldb", copy_dir, ignore=shutil.ignore_patterns("LOCK"))
-    db = plyvel.DB(str(copy_dir))
-    out = {}
-    for k, v in db.iterator(prefix=PFX):
-        name = k[len(PFX):].decode("utf-8", "replace")
-        if LS_SETTINGS.search(name) and name not in LS_OWNED and not is_consent(name):
-            out[name] = v[1:].decode("latin-1" if v[:1] == b"\x01" else "utf-16-le")
-    db.close()
-    shutil.rmtree(copy_dir.parent)
-    return out
+    copy_root = Path(tempfile.mkdtemp(prefix="claude-ls-"))
+    copy_dir = copy_root / "leveldb"
+    try:
+        shutil.copytree(profile / "Local Storage/leveldb", copy_dir, ignore=shutil.ignore_patterns("LOCK"))
+        db = plyvel.DB(str(copy_dir))
+        try:
+            out = {}
+            for k, v in db.iterator(prefix=PFX):
+                name = k[len(PFX):].decode("utf-8", "replace")
+                if LS_SETTINGS.search(name) and name not in LS_OWNED and not is_consent(name):
+                    out[name] = v[1:].decode("latin-1" if v[:1] == b"\x01" else "utf-16-le")
+            return out
+        finally:
+            db.close()
+    finally:
+        shutil.rmtree(copy_root, ignore_errors=True)
 
 
 def encode(text):
@@ -250,12 +255,12 @@ def apply(profile, ids, want, dry):
         changed.append("Custom Dictionary.txt")
     pref = read(profile / "Preferences") or {}
     zoom_old = (pref.get("partition") or {}).get("per_host_zoom_levels") or {}
-    if want["zoom"] and merge([zoom_old, want["zoom"]]) != zoom_old:
+    if want["zoom"] and merge([want["zoom"], zoom_old]) != zoom_old:
         changed.append("Preferences zoom")
     if dry or not changed:
         return changed
-    backup = STATE / f"settings-{time.strftime('%Y%m%d-%H%M%S')}" / profile.name
-    backup.mkdir(parents=True, exist_ok=True)
+    backup = STATE / f"settings-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns()}" / profile.name
+    backup.mkdir(parents=True, exist_ok=True, mode=0o700)
     for f in (CONFIG, "Preferences", "Custom Dictionary.txt", *want["files"]):
         if (profile / f).exists():
             shutil.copy2(profile / f, backup / f)
@@ -280,6 +285,7 @@ def apply(profile, ids, want, dry):
 
 def sync(profiles, dry=False, account_ids=()):
     """profiles: [(dir, (acct, org))], the left one first. Returns {profile dir: changes}."""
+    ACCOUNT_IDS.clear()
     ACCOUNT_IDS.update(account_ids or [i for _, ids in profiles for i in ids])
     want = plan(profiles)
     return {p: apply(p, ids, want, dry) for p, ids in profiles}

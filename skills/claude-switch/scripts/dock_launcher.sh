@@ -25,7 +25,8 @@ have=$(plutil -extract lastKnownAccountUuid raw "$STOCK" 2>/dev/null)
 if [ -z "$slot" ] || [ "$want" = "$have" ]; then
   exec open -a Claude
 fi
-exec "$HOME/.local/bin/aswap" desktop "$slot"
+ASWAP="$(command -v aswap 2>/dev/null || echo "$HOME/.local/bin/aswap")"
+exec "$ASWAP" desktop "$slot"
 EOF
 chmod +x "$APP/Contents/MacOS/claude-active"
 

@@ -25,13 +25,18 @@ from private_config import STATE_DIR as STATE
 
 
 def prefs(profile):
-    return json.loads((profile / "claude_desktop_config.json").read_text())["preferences"]["epitaxyPrefs"]
+    return (json.loads((profile / "claude_desktop_config.json").read_text()).get("preferences") or {}).get("epitaxyPrefs") or {}
 
 
 def plan(src, src_scope, dst, dst_scope, sessions):
     """The groups and sections <to> gets: <from>'s, with <to>'s ids where the names match."""
     sp, dp = prefs(src), prefs(dst)
-    sg, ss = sp["dframe-group-scopes"][src_scope], sp["dframe-code-sections"][src_scope]
+    sg = (sp.get("dframe-group-scopes") or {}).get(src_scope)
+    ss = (sp.get("dframe-code-sections") or {}).get(src_scope)
+    if not sg and not ss:
+        return None, None, {}
+    sg = sg or {"groups": [], "assignments": {}}
+    ss = ss or {"sections": []}
     tg = dp.get("dframe-group-scopes", {}).get(dst_scope) or {"groups": [], "assignments": {}}
     byname = {g["name"]: g["id"] for g in tg["groups"]}
     idmap = {g["id"]: byname.get(g["name"]) or f"cg-{uuid.uuid4()}" for g in sg["groups"]}
@@ -53,6 +58,8 @@ def plan(src, src_scope, dst, dst_scope, sessions):
 def port(src, src_scope, dst, dst_scope, sessions_dir, dry=False):
     sessions = {p.stem for p in (sessions_dir / src_scope).glob("local_*.json")}
     groups, sections, names = plan(src, src_scope, dst, dst_scope, sessions)
+    if groups is None and sections is None:
+        return {} if dry else None
     if dry:  # live members by title; a session from <from> arrives with the switch
         live = {}
         for scope in (dst_scope, src_scope):  # the switch brings <from>'s newer copy
@@ -67,12 +74,12 @@ def port(src, src_scope, dst, dst_scope, sessions_dir, dry=False):
     import plyvel
     sys.path.insert(0, str(HERE))
     from local_storage import decode, encode
-    backup = STATE / f"port-{time.strftime('%Y%m%d-%H%M%S')}"
-    backup.mkdir(parents=True)
+    backup = STATE / f"port-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns()}"
+    backup.mkdir(parents=True, mode=0o700)
     shutil.copy2(dst / "claude_desktop_config.json", backup)
     shutil.copytree(dst / "Local Storage", backup / "Local Storage")
     config = json.loads((dst / "claude_desktop_config.json").read_text())
-    p = config["preferences"]["epitaxyPrefs"]
+    p = config.setdefault("preferences", {}).setdefault("epitaxyPrefs", {})
     p.setdefault("dframe-group-scopes", {})[dst_scope] = groups
     p.setdefault("dframe-code-sections", {})[dst_scope] = sections
     (dst / "claude_desktop_config.json").write_text(json.dumps(config, indent=2))

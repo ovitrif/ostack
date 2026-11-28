@@ -60,3 +60,20 @@ def test_every_profile_gets_the_same_settings_under_its_own_account(tmp_path, mo
             {"/projects/demo": "bypassPermissions"} if ids == A else {"/projects": "bypassPermissions"})
     groups = lambda root: json.loads((root / "claude_desktop_config.json").read_text())["preferences"]["epitaxyPrefs"]["dframe-group-scopes"]
     assert groups(left[0]) == {"x": 1} and groups(new[0]) == {"y": 2}  # port_groups owns them
+
+
+def test_left_profile_zoom_overrides_existing_target_zoom(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    sys.modules.pop("sync_settings", None)
+    mod = importlib.import_module("sync_settings")
+    monkeypatch.setattr(mod, "STATE", tmp_path / "state")
+    monkeypatch.setattr(mod, "FORCED", {})
+    left = profile(tmp_path / "left", A, {}, {})
+    new = profile(tmp_path / "new", B, {}, {})
+    (left[0] / "Preferences").write_text(json.dumps({"partition": {"per_host_zoom_levels": {"p": {"claude.ai": 1.25}}}}))
+    (new[0] / "Preferences").write_text(json.dumps({"partition": {"per_host_zoom_levels": {"p": {"claude.ai": 0.0}}}}))
+
+    changes = mod.sync([left, new], dry=False, account_ids=[*A, *B])
+    assert "Preferences zoom" in changes[new[0]]
+    got = json.loads((new[0] / "Preferences").read_text())["partition"]["per_host_zoom_levels"]["p"]["claude.ai"]
+    assert got == 1.25

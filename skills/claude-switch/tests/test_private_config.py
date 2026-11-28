@@ -20,6 +20,10 @@ def test_defaults_have_no_personal_preferences(monkeypatch, tmp_path):
     assert load(monkeypatch, tmp_path).CONFIG == {}
 
 
+def test_empty_config_file_returns_empty_dict(monkeypatch, tmp_path):
+    assert load(monkeypatch, tmp_path, "# only a comment\n").CONFIG == {}
+
+
 def test_private_settings_loaded_without_shell_exports(monkeypatch, tmp_path):
     config = load(monkeypatch, tmp_path, 'wake_text: "resume {email}"\nwaker_cmd: "notify worker"\nforced_prefs:\n  example: false\n').CONFIG
     assert config["wake_text"] == "resume {email}"
