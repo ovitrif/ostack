@@ -37,7 +37,7 @@ Create `${XDG_CONFIG_HOME:-~/.config}/ostack/skill-replay/config.yaml` to set ma
 ```yaml
 repo: ~/path/to/your/skills
 replay_model: claude-opus-5-5
-judge_model: claude-sonnet-5-5
+judge_model: claude-opus-5-5
 read_subcommands:
   mycli: [status, show, list]
 ```

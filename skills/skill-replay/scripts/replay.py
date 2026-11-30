@@ -50,7 +50,7 @@ GEMINI_BRAINS = [
 ]
 HERE = Path(__file__).resolve().parent
 REPLAY_MODEL = os.environ.get("SKILL_REPLAY_MODEL") or CONFIG.get("replay_model") or "claude-opus-5-5"
-JUDGE_MODEL = os.environ.get("SKILL_REPLAY_JUDGE_MODEL") or CONFIG.get("judge_model") or "claude-sonnet-5-5"
+JUDGE_MODEL = os.environ.get("SKILL_REPLAY_JUDGE_MODEL") or CONFIG.get("judge_model") or "claude-opus-5-5"
 
 # Automated prompts that are not a human typing: harness notices, compaction continuations, daemons, interrupts.
 DEFAULT_NOT_HUMAN = (
