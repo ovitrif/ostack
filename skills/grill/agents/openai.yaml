@@ -1,0 +1,7 @@
+interface:
+  display_name: "Grill"
+  short_description: "Interview me in rounds before work starts"
+  default_prompt: "Use $grill to interview me about this plan in rounds: only my decisions, each with your recommendation, until we agree."
+
+policy:
+  allow_implicit_invocation: false
