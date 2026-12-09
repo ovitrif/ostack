@@ -48,14 +48,14 @@ Device targets: `android` (or `pixel`), `watch`, `iphone` (or `ios`), `both`, `a
 | Type text | `twin type <device> <text>` |
 | Navigation / control key | `twin key <device> <enter\|backspace\|delete\|tab\|escape\|up\|down\|left\|right>` |
 | Hardware button | `twin button <device> <home\|back\|lock>` |
-| Screenshot | `twin shot [both\|android\|iphone]` (in a phone+watch pair, `iphone` captures the right/watch pane) |
-| Record MP4 | `twin record start\|stop [both\|android\|iphone]` |
+| Screenshot | `twin shot [both\|android\|watch\|iphone]` |
+| Record MP4 | `twin record start\|stop [both\|android\|watch\|iphone]` |
 
 ## Core rules
 
-- **Fence QA runs in a session:** When the user starts a QA session, run `twin session start <name>` immediately. Twin isolates events, settled screenshots, and live device log files under `~/.local/state/twin/sessions/<timestamp>_<name>/` (outside named sessions, Twin Mirror still keeps a rolling `live/` trace so `twin trace --since 60s` always works).
-- **React instead of polling:** Never loop `sleep 15` / `sleep 30` taking blind screenshots. Use `twin wait --for any --match "error|exception|crash|..." --timeout 60 --json` so you wake up as soon as a screen settles or a relevant log fires, with the fresh screenshot path and log delta already returned.
-- **Inspect before tapping:** Prefer `twin ui <device> --json` (and `--diff` after actions) to find exact `center` / `tap` coordinates on Android and Wear OS, or read the latest settled PNG before tapping on iOS. Every agent tap or swipe flashes a cyan indicator on the mirror window and logs as `actor: "agent"`.
+- **Fence QA runs in a session:** When the user starts a QA session, run `twin session start <name>` immediately. Twin captures baseline screenshots and isolates events, settled screenshots, and auto-reconnecting device log files under `~/.local/state/twin/sessions/<timestamp>_<name>/` (outside named sessions, Twin Mirror still keeps a rolling `live/` trace so `twin trace --since 60s` always works).
+- **React instead of polling — and always re-arm:** Never loop `sleep 15` / `sleep 30` taking blind screenshots. Use `twin wait --for any --match "error|exception|crash|..." --timeout 120 --json` as a background task so you wake up the instant a screen settles or a relevant log fires — whether from a user tap/swipe or an external trigger (web/Shop checkout, incoming push notification, in-app payment sheet, or balance update). After reporting what happened or handing a human-gated step to the user (such as "swipe to pay"), **immediately re-arm the next background `twin wait`** so the session never goes unguarded until `twin session stop`.
+- **Inspect before tapping:** Prefer `twin ui <device> --json` (and `--diff` after actions) to find exact `center` / `tap` coordinates on Android and Wear OS, or read the latest settled PNG before tapping on iOS. Right after your own `twin tap` or `twin swipe`, run a short synchronous `twin wait --device <D> --for screen --timeout 15 --json` instead of `sleep`. Every agent tap or swipe flashes a cyan indicator on the mirror window and logs as `actor: "agent"`.
 - **Check fresh state before answering:** Before commenting on a screen or diagnosing an error ("check what I did in the last minute"), read `twin trace --since 60s`, the latest settled PNG (`twin session status` or `twin shot`), and `twin logs [device]`.
 - **Respect human-gated actions:** On live accounts, real-money wallets, or destructive flows, let the human drive sensitive confirmations unless they explicitly ask you to tap them.
 

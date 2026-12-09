@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `twin`: Require re-arming `twin wait` in the background after every reply or human-gated step, document waking on external triggers (web/Shop payments, push notifications, in-app sheets), and add `watch` as a direct screenshot/record target.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
