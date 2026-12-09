@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- `twin`: Drive, inspect, capture, and reactively watch physical Android phones, Wear OS watches, and iPhones through Twin Mirror (`twin` CLI) for AI-assisted QA.
+- `grill`: Interview the user in rounds before work starts, surfacing only their decisions with recommendations until aligned.
+- `skill-replay`: Replay sampled turns from past Claude Code and Antigravity sessions before and after a skill edit and report fixes and regressions, defaulting the judge to Opus.
+- `bro`: Rewrite bloated replies or text into the shortest factual version with result first, bullets, no filler, and every fact kept.
+
+### Changed
+- `claude-switch`: Safer app restarts, wake reports, and created-time session sorting.
+
+### Fixed
+- `claude-switch`, `bro`: Fix wake return handling, zoom precedence, fresh account handling, and examples.
+
+## [0.1.1] - 2026-10-28
+
+### Added
+- `claude-switch`: Switch Claude Code and the Claude desktop app between accounts while preserving local sessions, sidebar groups, routines, and settings, with prompt use examples.
+
+### Fixed
+- `claude-switch`: Resume delegated work after switching accounts.
+
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ovitrif/ostack/releases/tag/v0.1.1
