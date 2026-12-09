@@ -8,6 +8,8 @@ For every user-facing skill addition or change, add a one-line entry under `## [
 
 ## Versions and tags
 
+This repository is built in public: push finished skill commits to `main` and their release tags directly, without asking Ovi first. The publication review above still applies before each push.
+
 Every push that changes a skill ships as a release: one signed, annotated tag per push, never a push of skill changes left untagged.
 
 1. Pick the version from the changes since the last tag (Semantic Versioning, `0.x` while young): a new skill or new behaviour bumps the minor (`0.2.0`), fixes and wording the patch (`0.2.1`).
