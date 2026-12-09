@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 - `twin`: Drive, inspect, capture, and reactively watch physical Android phones, Wear OS watches, and iPhones through Twin Mirror (`twin` CLI) for AI-assisted QA.
 - `grill`: Interview the user in rounds before work starts, surfacing only their decisions with recommendations until aligned.
@@ -27,5 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ovitrif/ostack/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/ovitrif/ostack/releases/tag/v0.1.1
