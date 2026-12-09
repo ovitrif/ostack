@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-09
+
 ### Changed
 - `twin`: Require re-arming `twin wait` in the background after every reply or human-gated step, document waking on external triggers (web/Shop payments, push notifications, in-app sheets), and add `watch` as a direct screenshot/record target.
 
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ovitrif/ostack/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ovitrif/ostack/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/ovitrif/ostack/releases/tag/v0.1.1
