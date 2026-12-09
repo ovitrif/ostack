@@ -1,0 +1,7 @@
+interface:
+  display_name: "Twin"
+  short_description: "Drive, inspect, capture, and reactively watch physical devices through Twin Mirror"
+  default_prompt: "Use $twin to start a QA session, reactively watch screen changes and device logs, inspect UI trees, and control mirrored Android, Wear OS, or iOS devices."
+
+policy:
+  allow_implicit_invocation: true
