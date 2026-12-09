@@ -4,7 +4,7 @@ Follow this loop when pairing with a human who is testing an app on physical And
 
 ## 1. Start the QA session
 
-When the user says to begin QA (or names a run/ticket):
+First check `twin session status --json` so you do not stop or replace another active named QA session unexpectedly. When the user says to begin QA (or names a run/ticket):
 
 ```sh
 twin session start <short-name> --json
@@ -15,21 +15,22 @@ This creates `~/.local/state/twin/sessions/<YYYY-MM-DD_HH-mm-ss>_<short-name>/` 
 - `screens/` — settled PNGs saved automatically whenever a screen changes and stabilizes, plus `latest-<device>.png`
 - `logs/<device>.log` — live device logs started cleanly at session start
 
-Check `twin session status --json` to confirm all expected devices are mirrored and their log tails are running before the first test case.
+Check `twin session status --json` to confirm all expected devices are mirrored and their log tails are running before the first test case. If USB Android/watch devices keep disconnecting unexpectedly, check `pgrep -fl 'adb .*fork-server'` for a stray second ADB server competing for the same USB interface.
 
 ## 2. Stay reactively aware (always re-arm, no blind polling)
 
 Avoid fixed 15–30 second polling loops. Instead, wait on real device activity:
 
 ```sh
-twin wait --for any --match "ERROR|FATAL|Exception|crash|<domain-keyword>" --timeout 120 --json
+twin wait --for any --match "FATAL EXCEPTION|AndroidRuntime|<exact app log phrase>" --timeout 120 --json
 ```
 
-- `twin wait` wakes on **both** direct device interaction (the user tapping or swiping) and **external triggers** (a web/Shop payment triggering an OS push notification, an in-app payment sheet appearing, or a balance/state update arriving on the phone or watch). Minor top-bar clock ticks are filtered out so idle screens stay quiet while notifications and app updates wake you immediately.
+- **Keep `--match` specific:** Use exact app log phrases (such as `"Checkout completed|Order failed"`) plus `FATAL EXCEPTION|AndroidRuntime`. Avoid broad words like `payment`, `error`, or `Finished send` that wake on unrelated OS or background SDK trace lines.
+- `twin wait` wakes on **all** meaningful changes: mirror-window clicks/swipes, direct finger touches on the physical device, and **external triggers** (a web checkout triggering an OS push notification, an in-app sheet appearing, or a balance/state update arriving on the phone or watch). Minor top-bar clock ticks are filtered out so idle screens stay quiet while notifications and app updates wake you immediately.
 - When `twin wait` returns, inspect:
   - the triggering `screen_changed` or `log_match` event
   - `latestScreenshots` paths (read the PNG to verify what is actually on screen)
-  - `recentActions` (distinguishing `[HUMAN]` and `[AGENT]` actions)
+  - `recentActions` (distinguishing `[HUMAN]` and `[AGENT]` actions sent through Twin Mirror; empty `recentActions` alongside a `screen_changed` means either the user touched the physical device directly or an external event updated the screen)
   - `logMatches` captured since the wait began
 - **Never drop the watch mid-session:** In harnesses that support background tasks with async completion notifications, run `twin wait` in the background whenever the user is driving, after handing them a human-gated step (e.g. *"swipe to pay"*), or while waiting for an external event. When it wakes you, tell the user immediately what arrived (e.g. *"Notification appeared"*, *"Payment sheet opened"*, *"You swiped to pay — confirmed"*) and **immediately start the next background `twin wait`** before ending your turn. If a wait hits `timedOut: true` while QA is still active, re-arm it automatically unless the user asked to stop.
 - **After your own tap or swipe:** Run a short synchronous `twin wait --device <D> --for screen --timeout 15 --json` right after `twin tap` / `twin swipe` so you wait the exact settle time (~0.5 s) instead of guessing `sleep`.
