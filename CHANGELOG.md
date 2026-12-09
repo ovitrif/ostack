@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-09
+
+### Changed
+- `twin`: Advise exact `--match` log phrases to avoid noisy background wakes, clarify that direct physical touches show as `[SCREEN]` changes with empty `recentActions`, check `twin session status` before starting/stopping a session, and note checking for duplicate ADB servers when USB devices drop.
+
 ## [0.2.1] - 2026-12-09
 
 ### Changed
@@ -34,7 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/ovitrif/ostack/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ovitrif/ostack/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ovitrif/ostack/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/ovitrif/ostack/releases/tag/v0.1.1
