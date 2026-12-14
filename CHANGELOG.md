@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-14
+
+### Fixed
+- `skill-replay`: Serialize Antigravity CLI (`agy`) startup behind a cross-process auth lock until silent authentication settles, preventing concurrent hourly token refreshes from racing macOS Keychain writes while keeping model turns parallel.
+
 ## [0.2.2] - 2026-12-09
 
 ### Changed
@@ -39,7 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/ovitrif/ostack/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ovitrif/ostack/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ovitrif/ostack/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ovitrif/ostack/compare/v0.1.1...v0.2.0
