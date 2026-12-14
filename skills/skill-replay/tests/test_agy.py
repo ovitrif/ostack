@@ -53,3 +53,106 @@ def test_transcript_turns_extracts_user_prompts_and_skill_reads(tmp_path):
     parsed = agy.transcript_turns(log)
     assert [t["prompt"] for t in parsed] == ["check the deploy config", "no, use staging"]
     assert parsed[0]["skills"] == ["my-skill"]
+
+
+def test_spawn_locked_serializes_auth_startup_while_keeping_turns_parallel(tmp_path, monkeypatch):
+    import concurrent.futures
+    import subprocess
+    import threading
+    import time
+
+    cli_dir = tmp_path / "cli"
+    cli_dir.mkdir()
+    cli_log = cli_dir / "cli.log"
+    monkeypatch.setattr(agy, "CLI_LOG", cli_log)
+    monkeypatch.setattr(agy, "AUTH_LOCK", tmp_path / "agy-auth.lock")
+    monkeypatch.setattr(agy, "MIN_LAUNCH_GAP_S", 0.05)
+    monkeypatch.setattr(agy, "AUTH_POLL_S", 0.01)
+    monkeypatch.setattr(agy, "AUTH_GRACE_S", 0.02)
+    monkeypatch.setattr(agy, "AUTH_FALLBACK_WAIT_S", 2.0)
+
+    events = []
+    ev_lock = threading.Lock()
+    counter = [0]
+
+    class FakeProc:
+        def __init__(self, idx):
+            self.idx = idx
+            self._done = threading.Event()
+            self._t = threading.Thread(target=self._run, daemon=True)
+            self._t.start()
+
+        def _run(self):
+            time.sleep(0.08)
+            log_file = cli_dir / f"cli-{self.idx}.log"
+            log_file.write_text("keyringAuth: loaded token\nPrint mode: silent auth succeeded\n")
+            if cli_log.exists() or cli_log.is_symlink():
+                cli_log.unlink()
+            cli_log.symlink_to(log_file)
+            with ev_lock:
+                events.append((self.idx, "auth_done", time.monotonic()))
+            time.sleep(0.25)  # simulated model turn running in parallel
+            with ev_lock:
+                events.append((self.idx, "turn_done", time.monotonic()))
+            self._done.set()
+
+        def poll(self):
+            return 0 if self._done.is_set() else None
+
+        def communicate(self, timeout=None):
+            self._done.wait(timeout)
+            return json.dumps({"conversation_id": f"c{self.idx}", "status": "SUCCESS", "response": f"ok-{self.idx}"}), ""
+
+        def kill(self):
+            self._done.set()
+
+    def fake_popen(cmd, **_kw):
+        with ev_lock:
+            counter[0] += 1
+            idx = counter[0]
+            events.append((idx, "spawn", time.monotonic()))
+        return FakeProc(idx)
+
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda i: agy.plain(f"p{i}", "gemini-model", cwd=tmp_path, popen=fake_popen), (1, 2)))
+
+    assert {r["result"] for r in results} == {"ok-1", "ok-2"}
+    by_key = {(idx, kind): ts for idx, kind, ts in events}
+    # Second process must not spawn until first process finished silent auth.
+    assert by_key[(2, "spawn")] >= by_key[(1, "auth_done")]
+    # Second process must start before first process's model turn ends (turns stay parallel).
+    assert by_key[(2, "spawn")] < by_key[(1, "turn_done")]
+
+
+def test_spawn_locked_serializes_across_os_processes(tmp_path):
+    import subprocess
+
+    lock = tmp_path / "agy-auth.lock"
+    cli_dir = tmp_path / "cli"
+    cli_dir.mkdir()
+    cli_log = cli_dir / "cli.log"
+    events_file = tmp_path / "events.jsonl"
+    scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+    worker = (
+        f"import json, sys, time\nfrom pathlib import Path\n"
+        f"sys.path.insert(0, {str(scripts_dir)!r})\nimport agy\n"
+        f"agy.AUTH_LOCK = Path({str(lock)!r})\nagy.CLI_LOG = Path({str(cli_log)!r})\n"
+        f"agy.MIN_LAUNCH_GAP_S = 0.05\nagy.AUTH_POLL_S = 0.01\nagy.AUTH_GRACE_S = 0.01\nagy.AUTH_FALLBACK_WAIT_S = 0.25\n"
+        f"tag = sys.argv[1]\n"
+        f"class P:\n"
+        f"  def __init__(self): self.t0 = time.monotonic()\n"
+        f"  def poll(self): return 0 if time.monotonic() - self.t0 >= 0.12 else None\n"
+        f"  def communicate(self, timeout=None): return '{{}}', ''\n"
+        f"def popen(*a, **k):\n"
+        f"  with open({str(events_file)!r}, 'a') as f: f.write(json.dumps([tag, 'spawn', time.time()]) + '\\n')\n"
+        f"  return P()\n"
+        f"agy.spawn_locked(['agy'], cwd=Path({str(tmp_path)!r}), env={{}}, popen=popen)\n"
+        f"with open({str(events_file)!r}, 'a') as f: f.write(json.dumps([tag, 'released', time.time()]) + '\\n')\n"
+    )
+    p1 = subprocess.Popen([sys.executable, "-c", worker, "A"])
+    p2 = subprocess.Popen([sys.executable, "-c", worker, "B"])
+    assert p1.wait(timeout=10) == 0 and p2.wait(timeout=10) == 0
+    rows = [json.loads(line) for line in events_file.read_text().splitlines() if line.strip()]
+    # Exact non-overlapping order: first process spawns & releases before second spawns.
+    assert [r[1] for r in rows] == ["spawn", "released", "spawn", "released"]
+    assert rows[0][0] == rows[1][0] and rows[2][0] == rows[3][0] and rows[0][0] != rows[2][0]

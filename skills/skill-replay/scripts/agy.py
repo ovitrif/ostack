@@ -10,9 +10,30 @@ import os
 import re
 import shutil
 import subprocess
+import threading
+import time
 from pathlib import Path
 
-BRAIN = Path.home() / ".gemini/antigravity-cli/brain"
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+
+CLI_DIR = Path.home() / ".gemini/antigravity-cli"
+CLI_LOG = CLI_DIR / "cli.log"
+BRAIN = CLI_DIR / "brain"
+AUTH_LOCK: Path | None = None
+AUTH_DONE_MARKERS = (
+    "Print mode: silent auth succeeded",
+    "Print mode: silent auth failed",
+    "OAuth: authentication failed",
+)
+MIN_LAUNCH_GAP_S = 1.1  # agy names cli-YYYYMMDD_HHMMSS.log at 1-second resolution
+AUTH_FALLBACK_WAIT_S = 3.0
+AUTH_TIMEOUT_S = 15.0
+AUTH_POLL_S = 0.1
+AUTH_GRACE_S = 0.15
+_LAUNCH_LOCK = threading.Lock()
 READ_ONLY = [
     "command(*)",
     "write_file(*)",
@@ -144,14 +165,103 @@ def child_env() -> dict[str, str]:
     return {**os.environ, "NO_COLOR": "1", "SKILL_REPLAY_ACTIVE": "1", "AGB_BOARD_SUMMARY": "off"}
 
 
+def _auth_lock_path() -> Path:
+    if AUTH_LOCK is not None:
+        return AUTH_LOCK
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    return state / "ostack/agy-auth.lock"
+
+
+def _resolved_log() -> Path | None:
+    try:
+        return CLI_LOG.resolve(strict=True)
+    except OSError:
+        return None
+
+
+def _log_has_auth_marker(path: Path) -> bool:
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return False
+    return any(marker in text for marker in AUTH_DONE_MARKERS)
+
+
+def _wait_for_auth(child, prev_log: Path | None, started_mono: float, started_wall: float) -> None:
+    """Hold the startup lock until `agy` finishes silent auth (and any Keychain SaveToken)."""
+    poll = getattr(child, "poll", None)
+    if poll is None:
+        return
+    while True:
+        if poll() is not None:
+            return
+        elapsed = time.monotonic() - started_mono
+        cur_log = _resolved_log()
+        new_log = None
+        if cur_log is not None and cur_log != prev_log:
+            try:
+                if cur_log.stat().st_mtime >= started_wall - 1.0:
+                    new_log = cur_log
+            except OSError:
+                new_log = None
+        if new_log is not None:
+            if _log_has_auth_marker(new_log):
+                if AUTH_GRACE_S > 0:
+                    time.sleep(AUTH_GRACE_S)
+                return
+            if elapsed >= AUTH_TIMEOUT_S:
+                return
+        elif elapsed >= AUTH_FALLBACK_WAIT_S:
+            return
+        time.sleep(AUTH_POLL_S)
+
+
+def spawn_locked(cmd: list[str], *, cwd: Path, env: dict[str, str], popen=subprocess.Popen, children=None):
+    """Spawn `agy` behind a cross-process lock until its startup silent-auth / Keychain refresh settles.
+
+    Concurrent `agy` launches racing an expired hourly token collide in macOS Keychain (`go-keyring`
+    delete+add) and can drop the desktop app's login; serializing only the ~1-2s startup window keeps
+    the actual model turns fully parallel.
+    """
+    lock_path = _auth_lock_path()
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with _LAUNCH_LOCK:
+        with lock_path.open("a+") as fh:
+            if fcntl is not None:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                fh.seek(0)
+                raw = fh.read().strip()
+                try:
+                    last_ts = float(raw) if raw else 0.0
+                except ValueError:
+                    last_ts = 0.0
+                gap = MIN_LAUNCH_GAP_S - (time.time() - last_ts)
+                if gap > 0:
+                    time.sleep(gap)
+                prev_log = _resolved_log()
+                started_mono = time.monotonic()
+                started_wall = time.time()
+                child = popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd, env=env)
+                if children is not None:
+                    children.add(child)
+                _wait_for_auth(child, prev_log, started_mono, started_wall)
+                fh.seek(0)
+                fh.truncate()
+                fh.write(f"{time.time():.6f}\n")
+                fh.flush()
+                return child
+            finally:
+                if fcntl is not None:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+
 def run(prompt: str, model: str, cwd: Path, deny=(), conversation: str | None = None, add_dirs=(), timeout: int = 900,
         popen=subprocess.Popen, children=None) -> dict:
     """One read-only turn: {conversation, error, reply, turns, usage, calls, stderr}."""
     since = max((int(r.get("step_index", -1)) for r in steps(conversation)), default=-1) if conversation else -1
-    child = popen(command(prompt, model, deny, conversation, add_dirs), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                  text=True, cwd=cwd, env=child_env())
-    if children is not None:
-        children.add(child)
+    child = spawn_locked(command(prompt, model, deny, conversation, add_dirs), cwd=cwd, env=child_env(),
+                         popen=popen, children=children)
     try:
         out, err = child.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -181,9 +291,7 @@ def run(prompt: str, model: str, cwd: Path, deny=(), conversation: str | None = 
 def plain(prompt: str, model: str, cwd: Path, timeout: int = 600, popen=subprocess.Popen, children=None) -> dict:
     """One tool-less Gemini call for blind labelling or judging."""
     cmd = command(prompt, model, base_deny=NO_TOOLS, disable_slash=True)
-    child = popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd, env=child_env())
-    if children is not None:
-        children.add(child)
+    child = spawn_locked(cmd, cwd=cwd, env=child_env(), popen=popen, children=children)
     try:
         out, err = child.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
