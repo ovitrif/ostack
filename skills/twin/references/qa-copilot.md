@@ -7,15 +7,15 @@ Follow this loop when pairing with a human who is testing an app on physical And
 First check `twin session status --json` so you do not stop or replace another active named QA session unexpectedly. When the user says to begin QA (or names a run/ticket):
 
 ```sh
-twin session start <short-name> --json
+twin session start <short-name> [--process MyApp --process MyAppNotification] --json
 ```
 
 This creates `~/.local/state/twin/sessions/<YYYY-MM-DD_HH-mm-ss>_<short-name>/` with:
 - `events.jsonl` — chronological `action` (`actor: "human"` vs `"agent"`) and `screen_changed` events
 - `screens/` — settled PNGs saved automatically whenever a screen changes and stabilizes, plus `latest-<device>.png`
-- `logs/<device>.log` — live device logs started cleanly at session start
+- `logs/<device>.log` — live device logs started cleanly at session start (on iOS, `idevicesyslog` runs with `--no-colors -K -q` by default to drop kernel and daemon noise; pass repeatable `--process <name>` flags to focus on an app and its extensions, or `--raw-syslog` when debugging launches or `SpringBoard`)
 
-Check `twin session status --json` to confirm all expected devices are mirrored and their log tails are running before the first test case. If USB Android/watch devices keep disconnecting unexpectedly, check `pgrep -fl 'adb .*fork-server'` for a stray second ADB server competing for the same USB interface.
+If `--process` is set and zero matching lines arrive after 30 seconds, Twin writes a `[twin] notice:` line into `logs/iphone.log` so an unpatched build that does not emit unified `os.Logger` logs is surfaced clearly rather than looking silently empty. Check `twin session status --json` to confirm all expected devices are mirrored and their log tails are running before the first test case. If USB Android/watch devices keep disconnecting unexpectedly, check `pgrep -fl 'adb .*fork-server'` for a stray second ADB server competing for the same USB interface.
 
 ## 2. Stay reactively aware (always re-arm, no blind polling)
 
