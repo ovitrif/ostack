@@ -152,3 +152,21 @@ def test_report_prints_the_verified_trailer(tmp_path, monkeypatch, capsys):
     line = "Verified: skill-replay t: 1 cases, 0 fixed, 0 better, 1 same, 0 worse, 0 regressions"
     assert line in capsys.readouterr().out
     assert line in (root / "report.md").read_text()
+
+
+def test_a_replay_gets_stub_servers_for_the_catalogued_mcp_tools_and_their_calls_fail(tmp_path, monkeypatch):
+    catalog = tmp_path / "mcp-catalog.json"
+    catalog.write_text(json.dumps({"at": 0, "servers": {"slack": ["mcp__slack__channels_list"]}}))
+    monkeypatch.setattr(replay, "MCP_CATALOG", catalog)
+    cfg = json.loads(replay.stub_mcp_config(tmp_path).read_text())["mcpServers"]
+    assert list(cfg) == ["slack"] and cfg["slack"]["args"][-1] == "slack"
+    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "channels_list", "arguments": {}}}]
+    out = subprocess.run([sys.executable, *cfg["slack"]["args"]], input="\n".join(map(json.dumps, msgs)) + "\n",
+                         capture_output=True, text=True, timeout=30).stdout.splitlines()
+    replies = {r["id"]: r["result"] for r in map(json.loads, out)}
+    assert sorted(replies) == [1, 2, 3]
+    assert [t["name"] for t in replies[2]["tools"]] == ["channels_list"]
+    assert replies[3]["isError"] is True

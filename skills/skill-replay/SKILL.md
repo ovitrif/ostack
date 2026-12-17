@@ -58,5 +58,6 @@ The steps also run one at a time:
 ## Limits
 
 - Replayed actions are recorded, not executed, so a replay tests choices rather than runtime results.
+- Claude replays get the live session's MCP tool names from stand-in servers (`scripts/mcp_stub.py`; the list is cached in the state directory and refreshed weekly or with `replay.py mcp-catalog`), so no real MCP server starts during a replay; MCP calls are recorded as denied.
 - Gemini replays run read-only through `agy`'s deny rules (file reads stay allowed while commands, writes, and MCP calls are recorded as denied) with global skill paths denied so the agent reads the base/head variant in its workspace.
 - Each replay costs roughly $0.20 to $0.60 per case and variant depending on the model.

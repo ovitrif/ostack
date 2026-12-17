@@ -322,6 +322,65 @@ def claude(prompt: str, model: str, cwd: Path | None = None, extra: list[str] | 
         return {"is_error": True, "result": (out + err)[-800:]}
 
 
+# A replay sees the same MCP tools as a live session, served by mcp_stub.py from this catalog of their names, so no real
+# MCP server (a desktop app's, one reading local folders) starts for it and nothing can pop a permission prompt.
+MCP_CATALOG = STATE / "mcp-catalog.json"
+CATALOG_MAX_AGE_S = 7 * 86400
+CATALOG_MODEL = os.environ.get("SKILL_REPLAY_CATALOG_MODEL") or CONFIG.get("catalog_model") or "claude-haiku-5-5"
+
+
+def mcp_catalog(refresh: bool = False) -> dict:
+    """The live MCP tool names by server, from one short `claude -p` run's init event, cached for a week."""
+    try:
+        cached = json.loads(MCP_CATALOG.read_text())
+    except (OSError, ValueError):
+        cached = None
+    if cached and not refresh and time.time() - cached.get("at", 0) < CATALOG_MAX_AGE_S:
+        return cached
+    blank = STATE / ".blank"
+    blank.mkdir(parents=True, exist_ok=True)
+    cmd = ["claude", "-p", "--model", CATALOG_MODEL, "--output-format", "stream-json", "--verbose", "--max-turns", "1"]
+    try:
+        out = subprocess.run(cmd, input="Reply ok.", capture_output=True, text=True, cwd=blank, timeout=300,
+                             env=guard_extra_env()).stdout
+    except (OSError, subprocess.TimeoutExpired) as err:
+        print(f"mcp catalog: claude -p failed ({err}); replays get {'the cached' if cached else 'no'} MCP tools", file=sys.stderr)
+        return cached or {"at": 0, "servers": {}}
+    servers: dict[str, list[str]] = {}
+    for line in out.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("subtype") == "init":
+            for name in event.get("tools") or []:
+                if name.startswith("mcp__") and name.count("__") >= 2:
+                    servers.setdefault(name.split("__")[1], []).append(name)
+            break
+    if not servers and cached:
+        print("mcp catalog: the init event listed no MCP tools; keeping the cached catalog", file=sys.stderr)
+        return cached
+    catalog = {"at": time.time(), "servers": servers}
+    MCP_CATALOG.write_text(json.dumps(catalog, indent=1))
+    print(f"mcp catalog: {sum(map(len, servers.values()))} tools from {len(servers)} servers ({', '.join(sorted(servers))})")
+    return catalog
+
+
+# The stub needs only the standard library; a uv run's own python lives in a temporary folder that may be gone.
+STUB_PYTHON = shutil.which("python3", path=os.pathsep.join(
+    d for d in os.get_exec_path()
+    if not Path(d).resolve().is_relative_to(Path(sys.prefix).resolve()) and "/.cache/uv/" not in d)) or sys.executable
+
+
+def stub_mcp_config(wdir: Path) -> Path:
+    """An --mcp-config that serves each catalogued server through mcp_stub.py."""
+    servers = (json.loads(MCP_CATALOG.read_text()) if MCP_CATALOG.exists() else {}).get("servers") or {}
+    cfg = wdir / ".replay-mcp.json"
+    cfg.write_text(json.dumps({"mcpServers": {name: {"command": STUB_PYTHON, "args": [str(HERE / "mcp_stub.py"), str(MCP_CATALOG), name]}
+                                              for name in sorted(servers)}}, indent=1))
+    return cfg
+
+
 def plain(prompt: str, model: str = JUDGE_MODEL) -> dict:
     """A tool-less model call in an empty folder: no hooks, skills or user rules reach the labeller or judge."""
     blank = STATE / ".blank"
@@ -559,7 +618,8 @@ def replay(root: Path, variant: str, case: dict, n: int, skills: Path, hook: Pat
         }
         dump(out / "result.yaml", result)
         return result
-    reply = claude(replay_prompt(case), model, cwd=wdir, extra=["--setting-sources", "project,local", "--add-dir", case["cwd"]])
+    reply = claude(replay_prompt(case), model, cwd=wdir, extra=["--setting-sources", "project,local", "--add-dir", case["cwd"],
+                                                               "--strict-mcp-config", "--mcp-config", str(stub_mcp_config(wdir))])
     calls = [json.loads(l) for l in (out / "toolcalls.jsonl").read_text().splitlines()] if (out / "toolcalls.jsonl").exists() else []
     result = {
         "case": case["id"], "variant": variant, "run": n, "error": bool(reply.get("is_error")),
@@ -576,6 +636,7 @@ def labelled(root: Path) -> list[dict]:
 
 
 def replay_all(root: Path, cases: list[dict], runs: list[int], args) -> None:
+    mcp_catalog()
     repo = resolve_repo(getattr(args, "repo", None), getattr(args, "head", None))
     head = args.head or str(repo)
     variants = {"base": args.base, "head": head}
@@ -817,7 +878,11 @@ def main(argv=None) -> None:
     common(sub.add_parser("confirm", help="replay fixed, worse and regression cases twice more and judge them"), run=True, judge=True)
     common(sub.add_parser("report", help="write report.yaml and report.md: fixed, better, worse, regressions"))
     common(sub.add_parser("all", help="mine, criteria, run, judge, confirm and report in one go"), mine=True, run=True, judge=True)
+    sub.add_parser("mcp-catalog", help="refresh the MCP tool names replays are offered (otherwise refreshed weekly)")
     args = ap.parse_args(argv)
+    if args.cmd == "mcp-catalog":
+        mcp_catalog(refresh=True)
+        return
     if args.cmd == "all":
         for step in (cmd_mine, cmd_criteria, cmd_run, cmd_judge, cmd_confirm, cmd_report):
             step(args)
