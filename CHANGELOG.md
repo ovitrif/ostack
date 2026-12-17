@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Changed
+- `skill-replay`: Claude replays see the same MCP tools as a live session through stand-in servers that start no real MCP server, so a replay can no longer touch a desktop app or a protected folder; `mcp-catalog` refreshes the tool list, which is otherwise refreshed weekly.
+
 ## [0.2.4] - 2026-12-15
 
 ### Changed
@@ -49,7 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ovitrif/ostack/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/ovitrif/ostack/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/ovitrif/ostack/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ovitrif/ostack/compare/v0.2.1...v0.2.2
