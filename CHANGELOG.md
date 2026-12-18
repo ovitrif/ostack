@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-18
+
 ### Changed
 - `claude-switch`: Every loaded keeper LaunchAgent rebuilds its tmux pane on a switch (unless it resumes another session), so the pane starts with its launcher's current flags; the sidebar tree nests a session under the parent chosen with the app's Nest under.
 
@@ -62,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/ovitrif/ostack/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ovitrif/ostack/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ovitrif/ostack/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/ovitrif/ostack/compare/v0.2.3...v0.2.4
