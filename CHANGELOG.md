@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `twin`: State that agent commands never touch the Mac's mouse, keyboard or window focus, so agents drive devices while the user keeps using the Mac.
+
 ## [0.3.0] - 2026-12-17
 
 ### Changed
