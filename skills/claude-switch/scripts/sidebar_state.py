@@ -153,7 +153,7 @@ def read_scope(folder, scope, app_state):
             "group": main["members"].get(sid),
             "pinned": sid in pins or bool(r.get("isStarred")),
             "scheduled_task_id": r.get("scheduledTaskId"),
-            "parent": (r.get("spawnedFrom") or {}).get("sessionId"),
+            "parent": r.get("displayParentSessionId") or (r.get("spawnedFrom") or {}).get("sessionId"),
             "side_chat": bool((r.get("spawnedFrom") or {}).get("btw")),
         }
     for sid, name in sorted(main["members"].items()):

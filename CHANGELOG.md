@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `claude-switch`: Every loaded keeper LaunchAgent rebuilds its tmux pane on a switch (unless it resumes another session), so the pane starts with its launcher's current flags; the sidebar tree nests a session under the parent chosen with the app's Nest under.
+
 ## [0.3.1] - 2026-12-18
 
 ### Changed

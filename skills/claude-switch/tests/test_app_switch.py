@@ -215,22 +215,24 @@ def test_a_dead_target_login_stops_the_switch(monkeypatch):
     mod.check_login("1", {"email": "a@x"})  # a working login passes
 
 
-def test_keeper_counts_only_a_launch_agent_resuming_this_session(tmp_path, monkeypatch):
+def test_keeper_counts_a_launch_agent_unless_it_resumes_another_session(tmp_path, monkeypatch):
     import plistlib
     mod = _mod(monkeypatch)
     monkeypatch.setattr(mod.Path, "home", lambda: tmp_path)
     agents = tmp_path / "Library/LaunchAgents"
     agents.mkdir(parents=True)
     for label, prog in (("com.example.session.memory", "keeper.py run --name memory --resume s-1"),
-                        ("com.example.session.security", "keeper.py run --name security")):
+                        ("com.example.session.security", "keeper.py run --name security"),
+                        ("com.example.session.dispatch", "keeper.py run --name dispatch")):
         (agents / f"{label}.plist").write_bytes(plistlib.dumps({"ProgramArguments": ["/bin/zsh", "-lc", prog]}))
 
     class Out:
-        stdout = "PID\tStatus\tLabel\n1\t0\tcom.example.session.memory\n2\t0\tcom.example.session.security\n"
+        stdout = "PID\tStatus\tLabel\n1\t0\tcom.example.session.memory\n2\t0\tcom.example.session.security\n-\t0\tcom.example.session.dispatch\n"
     monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: Out)
     assert mod.keeper("memory", "s-1") == "com.example.session.memory"
     assert mod.keeper("memory", "s-2") is None  # it would resume another conversation
-    assert mod.keeper("security", "s-3") is None  # it would start a fresh one
+    assert mod.keeper("security", "s-3") == "com.example.session.security"  # it continues its own way
+    assert mod.keeper("dispatch", "s-4") is None  # its job is not running
 
 
 def test_an_unkept_pane_not_on_a_shell_is_never_typed_into(monkeypatch, capsys):

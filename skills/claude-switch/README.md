@@ -106,7 +106,7 @@ The text follows persisted section order and sorting preferences, includes full 
 
 Compare with `verify <baseline.yaml> <target>` after the app has settled. Verification checks session identity, archive state, pins, group membership/order, section settings, routines and deletion markers. Conflicting storage copies, missing records and a changing capture are reported rather than treated as a clean match. The text is a persisted-data view, not a claim to reproduce every visible remote or unsaved UI row. Screenshots are not required; use an agent's read-only UI inspection when those rows need reconciliation.
 
-The text view nests helper sessions under their recorded parent and omits hidden side chats and empty sections from the main tree, while retaining their records in YAML. Compare recency-sorted rows by membership rather than position; compare explicit manual order when configured. Reconcile Remote Control rows with a read-only app inspection, recording names and connection status separately from local records.
+The text view nests helper sessions under their recorded parent (the app's Nest under choice, else the session that started it) and omits hidden side chats and empty sections from the main tree, while retaining their records in YAML. Compare recency-sorted rows by membership rather than position; compare explicit manual order when configured. Reconcile Remote Control rows with a read-only app inspection, recording names and connection status separately from local records.
 
 ## Logs, backups and limits
 

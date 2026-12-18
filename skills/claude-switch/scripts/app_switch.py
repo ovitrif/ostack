@@ -340,20 +340,24 @@ def tmux_out(*args):
 
 
 def keeper(tmux_session, session_id):
-    """The LaunchAgent that recreates this tmux session when it is missing and resumes this same conversation
-    (a keeper started with `--resume <id>`): a loaded job whose label ends in `.<session name>` and whose
-    arguments name the session id. A keeper that would start a fresh conversation does not count."""
+    """The LaunchAgent that recreates this tmux session when it is missing: a loaded job whose label ends in
+    `.<session name>` that is running. It brings the conversation back its own way (`--resume <id>`, or `--continue` when it
+    rebuilds a session it kept), with the flags its launcher sets today, which a resume command typed from the
+    old process would lose. One whose arguments resume another conversation does not count."""
+    import plistlib
     out = subprocess.run(["launchctl", "list"], capture_output=True, text=True).stdout
     for line in out.splitlines():
-        label = line.split()[-1] if line.split() else ""
-        if not label.endswith("." + tmux_session):
-            continue
+        cols = line.split()
+        if len(cols) < 3 or not cols[0].isdigit() or not cols[-1].endswith("." + tmux_session):
+            continue  # a keeper is a running job
+        label = cols[-1]
         try:
-            import plistlib
-            args = plistlib.loads((Path.home() / f"Library/LaunchAgents/{label}.plist").read_bytes()).get("ProgramArguments", [])
+            raw = plistlib.loads((Path.home() / f"Library/LaunchAgents/{label}.plist").read_bytes()).get("ProgramArguments", [])
+            args = shlex.split(raw[2]) if len(raw) > 2 and raw[1] in ("-c", "-lc", "-ic") else raw
         except (OSError, ValueError):
             continue
-        if session_id and session_id in " ".join(args):
+        resumes = args[args.index("--resume") + 1] if "--resume" in args[:-1] else None
+        if resumes in (None, session_id):
             return label
     return None
 
