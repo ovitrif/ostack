@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
 ### Changed
 - `twin`: State that agent commands never touch the Mac's mouse, keyboard or window focus, so agents drive devices while the user keeps using the Mac.
 
@@ -57,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/ovitrif/ostack/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ovitrif/ostack/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/ovitrif/ostack/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/ovitrif/ostack/compare/v0.2.2...v0.2.3
