@@ -6,7 +6,7 @@ the app holds the store open and rewrites it on quit.
   list [substring]        keys of the https://claude.ai origin, with value sizes
   get <key>               the value as JSON (or raw text when it is not JSON)
   put <key> <file|->      write the value from a JSON or text file, after a backup
-Needs `uv run --with plyvel-ci python local_storage.py ...`.
+Needs `uv run -p 3.12 --with plyvel-ci python local_storage.py ...`.
 """
 import json
 import os

@@ -95,6 +95,24 @@ def test_running_sessions_are_not_woken_again(tmp_path, monkeypatch):
     assert mod.running_sessions() == {"local_a"}
 
 
+def test_a_wake_shows_in_the_transcript(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    sys.modules.pop("app_switch", None)
+    mod = importlib.import_module("app_switch")
+    monkeypatch.setattr(mod, "SESSIONS", tmp_path / "sessions")
+    monkeypatch.setattr(mod, "PROJECTS", tmp_path / "projects")
+    (tmp_path / "sessions/acct/org").mkdir(parents=True)
+    (tmp_path / "sessions/acct/org/local_a.json").write_text(json.dumps({"cliSessionId": "aaaa-1"}))
+    (tmp_path / "projects/-r").mkdir(parents=True)
+    transcript = tmp_path / "projects/-r/aaaa-1.jsonl"
+    transcript.write_text("{}\n")
+    import os
+    os.utime(transcript, (100, 100))
+    assert not mod.transcript_since("local_a", 200)
+    assert mod.transcript_since("local_a", 50)
+    assert not mod.transcript_since("local_missing", 50)
+
+
 def test_open_panes_persist_without_activity_filter(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
     import app_switch as mod
@@ -255,7 +273,7 @@ def test_an_unkept_pane_not_on_a_shell_is_never_typed_into(monkeypatch, capsys):
 
 def test_wake_report_reads_assistant_turns_after_the_wake(tmp_path, monkeypatch):
     mod = _mod(monkeypatch)
-    monkeypatch.setattr(mod.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(mod, "PROJECTS", tmp_path / ".claude/projects")
     proj = tmp_path / ".claude/projects/p"
     proj.mkdir(parents=True)
     (proj / "c1.jsonl").write_text("\n".join(json.dumps(e) for e in [

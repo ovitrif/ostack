@@ -16,7 +16,7 @@ quit for a settled view). Point it at an app profile with CLAUDE_APP_SUPPORT.
                         exit 1 when anything differs
 A scope is a cswap alias (`work`, `personal`), or a prefix of `<account>/<org>`; in `diff` it may also
 be `<file.yaml>:<scope>`, a file `sessions` wrote (an inventory).
-Needs `uv run --with pyyaml --with plyvel-ci python sidebar_state.py ...`.
+Needs `uv run -p 3.12 --with pyyaml --with plyvel-ci python sidebar_state.py ...`.
 """
 import json
 import os

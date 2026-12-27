@@ -23,7 +23,7 @@ profile the same settings (`sync_settings.py`) before the launch; archive the Of
 each session open in a pane before the switch (needs cua-driver). Sessions it cannot reach are
 printed, or handed to `$CLAUDE_APP_WAKER_CMD` when set: a command that gets the
 request as its last argument (for example one that messages a coordinating session).
-Run with `uv run --with pyyaml --with plyvel-ci python app_switch.py` from a
+Run with `uv run -p 3.12 --with pyyaml --with plyvel-ci python app_switch.py` from a
 terminal, not an app session, since quitting the app ends those. Needs cswap and
 aswap (`uv tool install aswap`).
 """
@@ -44,15 +44,18 @@ STOCK = Path.home() / "Library/Application Support/Claude"
 SESSIONS = STOCK / "claude-code-sessions"
 APP_BINARY = "/Applications/Claude.app/Contents/MacOS/Claude"
 HERE = Path(__file__).resolve().parent
+PROJECTS = Path.home() / ".claude" / "projects"  # CLI transcripts, shared by every account
 WAKER_CMD = os.environ.get("CLAUDE_APP_WAKER_CMD", CONFIG.get("waker_cmd", ""))
 # The prompt each woken session gets; {email} is the account it is back on. Override with CLAUDE_APP_WAKE_TEXT.
 WAKE_TEXT = os.environ.get("CLAUDE_APP_WAKE_TEXT") or CONFIG.get("wake_text") or (
-    "app-switch: you are back on {email}; re-read your latest checkpoint or notes and the messages you had not "
-    "answered yet, then resume where you left off. Check your existing helpers and delegated work against "
-    "their current status; resume idle helpers with unfinished authorized work and confirm they respond. "
+    "app-switch: you are back on {email}; this wake is not a resume: keep every hold, and leave paused "
+    "sessions and helpers paused. Re-read your latest checkpoint or notes and the messages you had not "
+    "answered yet, then, when not paused, resume where you left off. Check your existing helpers and delegated "
+    "work against their current status; when not paused, resume idle helpers with unfinished authorized work "
+    "and confirm they respond. "
     "Do not duplicate running work or restart completed, archived, or user-paused work. Report anything "
     "you could not resume; a restored session ID alone does not prove work resumed.")
-WAKE_ONLY = f"uv run --with pyyaml --with plyvel-ci python {HERE / 'app_switch.py'} --wake-only"
+WAKE_ONLY = f"uv run -p 3.12 --with pyyaml --with plyvel-ci python {HERE / 'app_switch.py'} --wake-only"
 # Appended to every wake text, the configured one included: mechanics the session needs whatever its text says.
 WAKE_SUFFIX = (f" The app stops your messages to other app sessions after 10; wake the rest with `{WAKE_ONLY} <id,…>`, "
                "which types the wake into each and has no cap. In your report, name every MCP server that needs "
@@ -457,7 +460,7 @@ def restart_remote_control(email, dry, clis=None):
 
 
 def transcript(cli_id):
-    return next((p for p in (Path.home() / ".claude/projects").glob(f"*/{cli_id}.jsonl")), None) if cli_id else None
+    return next((p for p in PROJECTS.glob(f"*/{cli_id}.jsonl")), None) if cli_id else None
 
 
 def answered(cli_id, since):
@@ -665,11 +668,17 @@ def wake_list(side):
 
 def running_sessions():
     """App sessions with a live CLI process: their record's cliSessionId appears on a `--resume=` argument.
-    Used after sending a wake prompt to verify the session's process started."""
+    Apps that pass arguments with `--args-from-env` show no id here; `transcript_since` covers them."""
     out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True).stdout
     resumed = set(re.findall(r"--resume=([0-9a-f-]+)", out))
     return {f.stem for f in SESSIONS.glob("*/*/local_*.json")
             if (record(f) or {}).get("cliSessionId") in resumed}
+
+
+def transcript_since(sid, since):
+    """True when a transcript of the session (any account's record of it, `~/.claude/projects/*/<cliSessionId>.jsonl`) changed after `since`."""
+    clis = {c for f in SESSIONS.glob(f"*/*/{sid}.json") if (c := (record(f) or {}).get("cliSessionId"))}
+    return any(p.stat().st_mtime > since for c in clis for p in PROJECTS.glob(f"*/{c}.jsonl"))
 
 
 AWAKE = STATE_DIR / "awake.json"
@@ -828,13 +837,14 @@ def wake_here(sessions, text, primary):
             prompt, send = prompt_and_send(pids[0], window, title, session)
             if not send:
                 raise RuntimeError("no Send button after typing the wake")
+            sent_at = time.time()
             cua("click", {"pid": pids[0], "element_token": send, "session": session})
             for _ in range(20):
-                if sid in running_sessions():
+                if sid in running_sessions() or transcript_since(sid, sent_at):
                     break
                 time.sleep(1)
             else:
-                raise RuntimeError("sent, but no process after 20 s")
+                raise RuntimeError("sent, but no process or transcript change after 20 s")
             print(f"  woke {title}")
         except Exception as error:  # one session failing leaves the rest to try
             print(f"  {title}: {error}")

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `claude-switch`: A wake counts as delivered when the session's transcript changes, since the app now starts sessions with `--args-from-env` and the process check alone reported every wake as failed; scripts run on Python 3.12, where plyvel-ci has wheels; the default wake text keeps every hold; the skill warns against signing the stock app in as another account and says which side of a dry-run difference wins.
+
 ## [0.3.2] - 2026-12-18
 
 ### Changed

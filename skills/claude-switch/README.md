@@ -66,21 +66,21 @@ Go ahead with the switch.
 3. **Capture the sidebar.** Save a machine-readable baseline and a text view of the stored sidebar. Screenshots are optional:
 
    ```bash
-   uv run --with pyyaml --with plyvel-ci python scripts/sidebar_state.py snapshot work
+   uv run -p 3.12 --with pyyaml --with plyvel-ci python scripts/sidebar_state.py snapshot work
    ```
 
 4. **Dry run.** "Switch to personal, dry run first." It shows what will be carried: sessions, groups, routines.
 5. **Switch.** "Switch to personal." The session runs, from the skill's folder:
 
    ```bash
-   uv run --with pyyaml --with plyvel-ci python scripts/app_switch.py personal
+   uv run -p 3.12 --with pyyaml --with plyvel-ci python scripts/app_switch.py personal
    ```
 
    This switches the CLI login (`cswap switch`), quits the app, carries the sessions, groups, routines, layout and settings, opens the app as the new account, and types a wake prompt into each session open in the source app panes, including idle or paused sessions. The dry run prints this list; use `--wake api-fix,docs,notes` to override it.
 6. **Verify.** The session compares the target profile with the saved baseline:
 
    ```bash
-   uv run --with pyyaml --with plyvel-ci python scripts/sidebar_state.py verify <baseline.yaml> personal
+   uv run -p 3.12 --with pyyaml --with plyvel-ci python scripts/sidebar_state.py verify <baseline.yaml> personal
    ```
 
    Exit 0 means the represented local data matches; exit 1 reports differences and exit 2 means data-source issues make verification inconclusive. Remote Control/cloud rows and unsaved UI changes require a separate agent check; the local snapshot does not claim to cover them. The session also checks leftover "Offline" Remote Control rows after a restart.
@@ -99,7 +99,7 @@ Optional settings and notes live outside the skill in `${XDG_CONFIG_HOME:-~/.con
 ## Read the sidebar without a screenshot
 
 ```bash
-uv run --with pyyaml --with plyvel-ci python scripts/sidebar_state.py tree <account>
+uv run -p 3.12 --with pyyaml --with plyvel-ci python scripts/sidebar_state.py tree <account>
 ```
 
 The text follows persisted section order and sorting preferences, includes full session IDs, and marks hidden/collapsed sections. `snapshot <account>` saves both YAML and text under the skill's private state directory. Both dry runs and real switches capture the source baseline and print its path.
@@ -119,5 +119,5 @@ To restore files from a failed switch, quit all Claude desktop profiles first an
 ## Development
 
 ```bash
-uv run --with pyyaml --with plyvel-ci --with pytest python -m pytest tests
+uv run -p 3.12 --with pyyaml --with plyvel-ci --with pytest python -m pytest tests
 ```
