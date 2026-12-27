@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-27
+
 ### Fixed
 - `claude-switch`: A wake counts as delivered when the session's transcript changes, since the app now starts sessions with `--args-from-env` and the process check alone reported every wake as failed; scripts run on Python 3.12, where plyvel-ci has wheels; the default wake text keeps every hold; the skill warns against signing the stock app in as another account and says which side of a dry-run difference wins.
 
@@ -67,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/ovitrif/ostack/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/ovitrif/ostack/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ovitrif/ostack/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ovitrif/ostack/compare/v0.2.4...v0.3.0
