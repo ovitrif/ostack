@@ -52,10 +52,13 @@ HERE = Path(__file__).resolve().parent
 REPLAY_MODEL = os.environ.get("SKILL_REPLAY_MODEL") or CONFIG.get("replay_model") or "claude-opus-5-5"
 JUDGE_MODEL = os.environ.get("SKILL_REPLAY_JUDGE_MODEL") or CONFIG.get("judge_model") or "claude-opus-5-5"
 
-# Automated prompts that are not a human typing: harness notices, compaction continuations, daemons, interrupts.
+# Automated prompts that are not a human typing: harness and app notices, compaction summaries, daemons, interrupts.
 DEFAULT_NOT_HUMAN = (
-    r"^\s*(<(task-notification|command-|local-command|cross-session-message|system-reminder|bash-)"
+    r"^\s*(<(task-notification|command-|local-command|cross-session-message|agent-message|system-reminder|bash-)"
+    r"|<(side-sessions-event|ci-monitor-event|artifact-content-authored-by-others)\b"
     r"|\[Request interrupted|Caveat:"
+    r"|I hit my usage limit while you were working, but it has reset now"
+    r"|app-switch: you are back on "
     r"|This session is being continued from a previous conversation"
     r"|\[SCHEDULED TASK"
     r"|You run unattended under an automation daemon"

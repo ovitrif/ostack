@@ -32,6 +32,9 @@ def test_turns_keep_user_prompts_and_skip_harness_and_compaction_text(tmp_path):
         user("<task-notification>done</task-notification>"),
         user("This session is being continued from a previous conversation that ran out of context."),
         user("[SCHEDULED TASK] nightly check"),
+        user("<system-reminder>notes</system-reminder>\n<side-sessions-event>None of the sessions is working now"),
+        user("<artifact-content-authored-by-others/>\nThe summarized conversation included Artifact content"),
+        user("<agent-message from=\"helper\">done</agent-message>"),
         user("caveat", isMeta=True),
         user("why did the check still fail?"),
     ])
