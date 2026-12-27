@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-27
+
+### Fixed
+- `skill-replay`: App notices about other sessions, messages from agents and the summaries a compaction leaves are no longer sampled as the user's prompts; in one week of transcripts they were more than half of them. Replays also stop writing throwaway transcripts beside the real ones.
+
 ## [0.3.4] - 2026-12-27
 
 ### Fixed
@@ -74,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/ovitrif/ostack/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/ovitrif/ostack/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/ovitrif/ostack/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/ovitrif/ostack/compare/v0.3.1...v0.3.2
