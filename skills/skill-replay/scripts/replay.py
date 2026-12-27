@@ -766,8 +766,12 @@ def cmd_judge(args) -> None:
 
 
 def cmd_confirm(args) -> None:
-    """Replay fixed, worse, or regressed cases twice more on each side, then judge them."""
+    """Replay fixed, worse, or regressed cases twice more on each side, then judge them, on the versions `run` compared."""
     root = STATE / args.name
+    first = load(root / "run.yaml") or {}
+    for key, default in (("repo", None), ("base", "origin/main"), ("head", None), ("model", REPLAY_MODEL)):
+        if getattr(args, key) is None:
+            setattr(args, key, first.get(key) or default)
     flagged = {cid for cid, row in case_outcomes(root).items() if row["outcome"] in ("fixed", "worse", "regression")}
     cases = [c for c in labelled(root) if c["id"] in flagged]
     print(f"confirming {len(cases)} cases: {', '.join(sorted(flagged)) or 'none'}")
@@ -884,7 +888,9 @@ def main(argv=None) -> None:
     common(sub.add_parser("criteria", help="label each case (correction, accepted, unclear) and write pass criteria"), judge=True)
     common(sub.add_parser("run", help="replay every labelled case read-only at base and head"), run=True)
     common(sub.add_parser("judge", help="blind-grade each base and head replay against case criteria"), judge=True)
-    common(sub.add_parser("confirm", help="replay fixed, worse and regression cases twice more and judge them"), run=True, judge=True)
+    confirm = sub.add_parser("confirm", help="replay fixed, worse and regression cases twice more and judge them (on the run's own versions unless told otherwise)")
+    common(confirm, run=True, judge=True)
+    confirm.set_defaults(base=None, model=None)
     common(sub.add_parser("report", help="write report.yaml and report.md: fixed, better, worse, regressions"))
     common(sub.add_parser("all", help="mine, criteria, run, judge, confirm and report in one go"), mine=True, run=True, judge=True)
     sub.add_parser("mcp-catalog", help="refresh the MCP tool names replays are offered (otherwise refreshed weekly)")

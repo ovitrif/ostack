@@ -191,3 +191,18 @@ def test_the_session_start_copy_speaks_in_a_replay_that_keeps_other_hooks_quiet(
     env = {**__import__("os").environ, "SKILL_REPLAY_ACTIVE": "1"}
     done = subprocess.run(command, shell=True, env=env, capture_output=True, text=True, timeout=30)
     assert "Always use short replies." in done.stdout
+
+
+def test_confirm_replays_the_versions_the_run_compared(tmp_path, monkeypatch):
+    monkeypatch.setattr(replay, "STATE", tmp_path)
+    root = tmp_path / "x"
+    replay.dump(root / "run.yaml", {"repo": "/skills", "base": "abc123", "head": "def456", "model": "claude-one"})
+    replay.dump(root / "cases.yaml", {"cases": [{"id": "c1", "kind": "correction"}, {"id": "c2", "kind": "correction"}]})
+    monkeypatch.setattr(replay, "case_outcomes", lambda _: {"c1": {"outcome": "worse"}, "c2": {"outcome": "same-pass"}})
+    monkeypatch.setattr(replay, "judge_all", lambda *_: None)
+    seen = []
+    monkeypatch.setattr(replay, "replay_all", lambda _, cases, runs, args: seen.append(
+        ([c["id"] for c in cases], runs, args.repo, args.base, args.head, args.model)))
+    replay.main(["confirm", "x"])
+    replay.main(["confirm", "x", "--head", "other"])
+    assert seen == [(["c1"], [2, 3], "/skills", "abc123", "def456", "claude-one"), (["c1"], [2, 3], "/skills", "abc123", "other", "claude-one")]
