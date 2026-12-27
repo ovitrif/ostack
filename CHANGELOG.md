@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-27
+
+### Fixed
+- `skill-replay`: Claude replays start with the variant's session-start rules again; since 0.2.0 the mark that keeps the user's own hooks quiet silenced them too, so a change to a global-rules skill was tested without its text in context.
+
 ## [0.3.3] - 2026-12-27
 
 ### Fixed
@@ -69,7 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `claude-switch`: Resume delegated work after switching accounts.
 
-[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/ovitrif/ostack/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/ovitrif/ostack/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/ovitrif/ostack/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/ovitrif/ostack/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ovitrif/ostack/compare/v0.3.0...v0.3.1
