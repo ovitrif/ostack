@@ -233,20 +233,21 @@ def test_a_dead_target_login_stops_the_switch(monkeypatch):
     mod.check_login("1", {"email": "a@x"})  # a working login passes
 
 
-def test_keeper_counts_a_launch_agent_unless_it_resumes_another_session(tmp_path, monkeypatch):
-    import plistlib
+def test_keeper_counts_a_launch_agent_unless_it_resumes_another_session(monkeypatch):
     mod = _mod(monkeypatch)
-    monkeypatch.setattr(mod.Path, "home", lambda: tmp_path)
-    agents = tmp_path / "Library/LaunchAgents"
-    agents.mkdir(parents=True)
-    for label, prog in (("com.example.session.memory", "keeper.py run --name memory --resume s-1"),
-                        ("com.example.session.security", "keeper.py run --name security"),
-                        ("com.example.session.dispatch", "keeper.py run --name dispatch")):
-        (agents / f"{label}.plist").write_bytes(plistlib.dumps({"ProgramArguments": ["/bin/zsh", "-lc", prog]}))
+    programs = {"com.example.session.memory": "keeper.py run --name memory --resume s-1",
+                "com.example.session.security": "keeper.py run --name security",
+                "com.example.session.dispatch": "keeper.py run --name dispatch"}
 
-    class Out:
-        stdout = "PID\tStatus\tLabel\n1\t0\tcom.example.session.memory\n2\t0\tcom.example.session.security\n-\t0\tcom.example.session.dispatch\n"
-    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: Out)
+    def launchctl(cmd, **_kw):
+        class Out:
+            stdout = "PID\tStatus\tLabel\n1\t0\tcom.example.session.memory\n2\t0\tcom.example.session.security\n-\t0\tcom.example.session.dispatch\n"
+        if cmd[1] == "print":
+            label = cmd[2].rpartition("/")[2]
+            Out.stdout = (f"{cmd[2]} = {{\n\tpath = (submitted by an app)\n\tprogram = /bin/zsh\n\targuments = {{\n\t\t/bin/zsh\n\t\t-lc\n"
+                          f"\t\t{programs[label]}\n\t}}\n\n\tpid = 1\n}}\n")
+        return Out
+    monkeypatch.setattr(mod.subprocess, "run", launchctl)
     assert mod.keeper("memory", "s-1") == "com.example.session.memory"
     assert mod.keeper("memory", "s-2") is None  # it would resume another conversation
     assert mod.keeper("security", "s-3") == "com.example.session.security"  # it continues its own way

@@ -346,18 +346,21 @@ def keeper(tmux_session, session_id):
     """The LaunchAgent that recreates this tmux session when it is missing: a loaded job whose label ends in
     `.<session name>` that is running. It brings the conversation back its own way (`--resume <id>`, or `--continue` when it
     rebuilds a session it kept), with the flags its launcher sets today, which a resume command typed from the
-    old process would lose. One whose arguments resume another conversation does not count."""
-    import plistlib
+    old process would lose. One whose arguments resume another conversation does not count. The arguments come from
+    launchd, since a job an app registered has no file in ~/Library/LaunchAgents."""
     out = subprocess.run(["launchctl", "list"], capture_output=True, text=True).stdout
     for line in out.splitlines():
         cols = line.split()
         if len(cols) < 3 or not cols[0].isdigit() or not cols[-1].endswith("." + tmux_session):
             continue  # a keeper is a running job
         label = cols[-1]
+        said = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{label}"], capture_output=True, text=True).stdout
+        raw = [line.strip() for line in said.partition("\targuments = {\n")[2].partition("\n\t}")[0].splitlines()]
         try:
-            raw = plistlib.loads((Path.home() / f"Library/LaunchAgents/{label}.plist").read_bytes()).get("ProgramArguments", [])
             args = shlex.split(raw[2]) if len(raw) > 2 and raw[1] in ("-c", "-lc", "-ic") else raw
-        except (OSError, ValueError):
+        except ValueError:
+            continue
+        if not args:
             continue
         resumes = args[args.index("--resume") + 1] if "--resume" in args[:-1] else None
         if resumes in (None, session_id):

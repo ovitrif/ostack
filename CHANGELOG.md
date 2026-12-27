@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `claude-switch`: A terminal session kept running by a background job that an app registered is found too, not only by one with its own file in `~/Library/LaunchAgents`.
+
 ## [0.3.6] - 2026-12-27
 
 ### Changed
