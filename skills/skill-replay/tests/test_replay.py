@@ -170,3 +170,21 @@ def test_a_replay_gets_stub_servers_for_the_catalogued_mcp_tools_and_their_calls
     assert sorted(replies) == [1, 2, 3]
     assert [t["name"] for t in replies[2]["tools"]] == ["channels_list"]
     assert replies[3]["isError"] is True
+
+
+def test_the_session_start_copy_speaks_in_a_replay_that_keeps_other_hooks_quiet(tmp_path, monkeypatch):
+    live = tmp_path / "live-hook"
+    live.write_text("import os\nfrom pathlib import Path\nif os.environ.get('SKILL_REPLAY_ACTIVE') == '1':\n"
+                    "    raise SystemExit(0)\nskill = Path('/live/SKILL.md')\nprint(skill.read_text())\n")
+    skills = tmp_path / "skills"
+    (skills / "base-rules").mkdir(parents=True)
+    (skills / "base-rules/SKILL.md").write_text("Always use short replies.")
+    monkeypatch.setattr(replay, "CONFIG", {"session_start_hook": {
+        "path": str(live), "replace_target": "skill = Path('/live/SKILL.md')", "skill_candidates": ["base-rules"]}})
+    hook = replay.hook_copy(tmp_path, skills, "head")
+    wdir = replay.workdir(tmp_path, "head", {"id": "c1"}, 1, skills, hook)
+    settings = json.loads((wdir / ".claude/settings.json").read_text())
+    command = settings["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    env = {**__import__("os").environ, "SKILL_REPLAY_ACTIVE": "1"}
+    done = subprocess.run(command, shell=True, env=env, capture_output=True, text=True, timeout=30)
+    assert "Always use short replies." in done.stdout

@@ -538,7 +538,10 @@ def workdir(root: Path, variant: str, case: dict, n: int, skills: Path, hook: Pa
         "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": guard, "timeout": 10}]}],
     }
     if hook:
-        hooks["SessionStart"] = [{"hooks": [{"type": "command", "command": f"{sys.executable} {hook}", "timeout": 10}]}]
+        # SKILL_REPLAY_ACTIVE keeps the user's own hooks quiet in a replay; this copy carries the variant's rules, so it
+        # runs without the mark, or every replay starts without them.
+        command = f"env -u SKILL_REPLAY_ACTIVE {sys.executable} {hook}"
+        hooks["SessionStart"] = [{"hooks": [{"type": "command", "command": command, "timeout": 10}]}]
     settings: dict = {"hooks": hooks}
     style = output_style(skills)
     if style:
