@@ -303,7 +303,10 @@ def guard_extra_env() -> dict[str, str]:
 
 
 def claude(prompt: str, model: str, cwd: Path | None = None, extra: list[str] | None = None, timeout: int = 900) -> dict:
-    cmd = ["claude", "-p", "--model", model, "--output-format", "json", *(extra or [])]
+    extra_args = list(extra or [])
+    if "--resume" not in extra_args and "--no-session-persistence" not in extra_args:
+        extra_args.append("--no-session-persistence")
+    cmd = ["claude", "-p", "--model", model, "--output-format", "json", *extra_args]
     child = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              text=True, cwd=cwd, env=guard_extra_env())
     with CHILDREN_LOCK:
@@ -339,7 +342,7 @@ def mcp_catalog(refresh: bool = False) -> dict:
         return cached
     blank = STATE / ".blank"
     blank.mkdir(parents=True, exist_ok=True)
-    cmd = ["claude", "-p", "--model", CATALOG_MODEL, "--output-format", "stream-json", "--verbose", "--max-turns", "1"]
+    cmd = ["claude", "-p", "--model", CATALOG_MODEL, "--no-session-persistence", "--output-format", "stream-json", "--verbose", "--max-turns", "1"]
     try:
         out = subprocess.run(cmd, input="Reply ok.", capture_output=True, text=True, cwd=blank, timeout=300,
                              env=guard_extra_env()).stdout
