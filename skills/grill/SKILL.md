@@ -1,9 +1,8 @@
 ---
 name: grill
 description: >-
-  Interview the user in rounds about a plan, task or idea before any work starts, asking only the
-  decisions that are theirs, each with a recommendation, until both sides share one understanding.
-  Use only when the user says "grill me" or names this skill.
+  Interview the user in rounds about a plan, task or idea before work starts, asking only the decisions that are theirs,
+  each with a recommendation. Only for "grill me" or by name.
 license: MIT
 disable-model-invocation: true
 metadata:

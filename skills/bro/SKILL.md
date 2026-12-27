@@ -1,8 +1,8 @@
 ---
 name: bro
 description: >-
-  Rewrite a bloated reply, or any text, into the shortest factual version that keeps every fact: result
-  first, bullets, no filler. Use for /bro (rewrites your previous reply), /bro <text>, or /bro <request>.
+  Rewrite the previous reply, or any text, into the shortest factual version that keeps every fact: result first,
+  bullets, no filler. For /bro, /bro <text> or /bro <request>.
 license: MIT
 disable-model-invocation: true
 metadata:

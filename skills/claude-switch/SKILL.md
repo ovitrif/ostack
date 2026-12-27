@@ -1,10 +1,8 @@
 ---
 name: claude-switch
 description: >-
-  Switch Claude Code (CLI) and the Claude desktop app between several Claude accounts on one Mac with
-  app_switch.py: one app profile per account, sessions carried by id, sidebar groups, routines and settings
-  ported, and open app pane sessions resumed on the new account. Use when the user asks to switch
-  accounts, or says sessions or sidebar groups are missing after a switch.
+  Switch the Claude app and Claude Code between accounts on one Mac, carrying sessions, sidebar groups, routines and
+  settings over. Also to preview a switch, or when sessions are missing after one.
 license: MIT
 metadata:
   version: "0.2.0"

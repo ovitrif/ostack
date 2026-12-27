@@ -1,6 +1,8 @@
 ---
 name: skill-replay
-description: Check a skill change against real past sessions before it ships, replaying sampled turns from Claude Code and Antigravity sessions with the skills before and after the change and reporting fixes and regressions. Use after editing a skill's behaviour text, before promoting a rule to a skill, or when checking whether a skill change works.
+description: >-
+  Check a skill change before it ships: replay turns of real past sessions with the skills before and after it, and
+  report fixes and regressions. For an edited skill, or a rule about to join one.
 license: MIT
 metadata:
   version: "0.1.0"

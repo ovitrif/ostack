@@ -1,12 +1,8 @@
 ---
 name: twin
 description: >-
-  Drive, inspect, capture, and reactively watch physical Android phones, Wear OS
-  watches, and iPhones through Twin Mirror (`twin` CLI): tap, swipe, type, inspect
-  live UI trees (no WebDriverAgent on iOS), run isolated QA sessions with device
-  logs and human-vs-agent action traces, and wait on screen or log changes instead
-  of blind polling. Use for live AI-assisted QA on physical devices, checking what
-  changed on a phone or watch, or controlling a mirrored device via Twin.
+  Drive or watch a physical Android phone, Wear OS watch or iPhone through Twin Mirror (`twin`): tap, swipe, type, read
+  the screen, capture, run a QA session with logs, wait for a change.
 license: MIT
 metadata:
   version: "0.1.0"

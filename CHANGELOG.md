@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `bro`, `claude-switch`, `grill`, `skill-replay`, `twin`: Descriptions are under 200 characters, so agents that cut a long skill list show them whole.
+
 ## [0.3.5] - 2026-12-27
 
 ### Fixed
